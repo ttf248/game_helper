@@ -7,6 +7,7 @@ from loguru import logger
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from games.xianyu.main import xianyu
+from common.ocr import OCRReader
 
 def main():
     print("Game Helper")
@@ -19,8 +20,7 @@ def main():
         
         try:
             # Initialize OCR
-            logger.info("Loading OCR (GPU=True)...")
-            reader = easyocr.Reader(['ch_sim', 'en'], gpu=True)
+            reader = OCRReader(gpu=True)
             game = xianyu(reader)
             
             print("\nSelect task:")

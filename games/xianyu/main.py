@@ -104,16 +104,12 @@ class xianyu:
                         logger.warning(e)
                         continue
 
-            result = self.reader.readtext(nm.array(img))
+            result = self.reader.read_text(nm.array(img))
 
             question_str, question_str_old = "", ""
-            for item in result:
-                question_str += item[1] + ""
-
-            # 去除空格
-            question_str = question_str.replace(" ", "")
-
             # 识别题目不变，无需操作
+            question_str = self.reader.read_text_as_string(img)
+            
             if question_str != question_str_old:
                 question_str_old = question_str
 
@@ -157,11 +153,10 @@ class xianyu:
         time_start = datetime.now()
 
         img = ImageGrab.grab(bbox=(x1, y1, x2, y2))
-        result = self.reader.readtext(cv2.cvtColor(
+        game_level_text = self.reader.read_text_as_string(cv2.cvtColor(
             nm.array(img), cv2.COLOR_BGR2GRAY))
-        if len(result) > 0:
-            game_level = result[0][1]
-            game_level = re.sub("\D", "", game_level)
+        if len(game_level_text) > 0:
+            game_level = re.sub("\D", "", game_level_text)
             logger.info("启动脚本，检测当前关卡：{}", game_level)
 
         loop_count = 0
@@ -169,13 +164,11 @@ class xianyu:
             loop_count = loop_count + 1
             if loop_count % 100 == 0:
                 img = ImageGrab.grab(bbox=(x1, y1, x2, y2))
-                result = self.reader.readtext(cv2.cvtColor(
+                new_game_level_text = self.reader.read_text_as_string(cv2.cvtColor(
                     nm.array(img), cv2.COLOR_BGR2GRAY))
 
-                if len(result) > 0:
-                    new_game_level = result[0][1]
-                    # 仅保留数字
-                    new_game_level = re.sub("\D", "", new_game_level)
+                if len(new_game_level_text) > 0:
+                    new_game_level = re.sub("\D", "", new_game_level_text)
 
                 if len(new_game_level) <= 0: 
                     continue
@@ -211,15 +204,16 @@ class xianyu:
                 (x1, y1) = win32gui.ClientToScreen(self.hwnd, (215, 340))
                 (x2, y2) = win32gui.ClientToScreen(self.hwnd, (396, 606))
                 img = ImageGrab.grab(bbox=(x1, y1, x2, y2))
-                result = self.reader.readtext(cv2.cvtColor(nm.array(img), cv2.COLOR_BGR2GRAY))
+                result = self.reader.read_text(cv2.cvtColor(nm.array(img), cv2.COLOR_BGR2GRAY))
                 for item in result:
+                    text = item[1]
                     logger.debug(item)
-                    if item[1].find('奖励') > 0 and item[1].find('领取') > 0:
+                    if text.find('奖励') > 0 and text.find('领取') > 0:
                         logger.info("薅羊毛成功")
                         windows.left_click_position(self.hwnd, 55,1021, 2)
                         windows.left_click_position(self.hwnd, 311,333, 2)
                         break
-                    if item[1].find('鱼干') > 0 and item[1].find('获得') == -1:
+                    if text.find('鱼干') > 0 and text.find('获得') == -1:
                         logger.info("小鱼干不足，结束推塔")
                         sys.exit()
 

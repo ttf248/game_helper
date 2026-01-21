@@ -136,7 +136,7 @@ class Utils():
         if self.debug:
             # 统计耗时
             start = time.time()
-            result = self.reader.readtext(img)
+            result = self.reader.read_text(img)
             end = time.time()
             logger.debug("OCR耗时：{}ms", (end - start) * 1000)
             spacer = 100
