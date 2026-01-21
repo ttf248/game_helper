@@ -1,18 +1,18 @@
 import json
 import re
 import sys
+import os
 import time
 import easyocr
-import windows
+from common import windows
 import win32gui
-import utils
+from common import utils
 import cv2
-from feishu import FeiShutalkChatbot
+from common.feishu import FeiShutalkChatbot
 import numpy as nm
 from datetime import datetime
 from loguru import logger
 from PIL import ImageGrab, Image
-from loguru import logger
 
 
 class xianyu:
@@ -28,16 +28,22 @@ class xianyu:
 
         # 读取题库
         self.ans = []
-        self.read_ans("data/ans.txt")
+        # 使用相对路径读取数据
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        ans_path = os.path.join(current_dir, "data", "ans.txt")
+        self.read_ans(ans_path)
 
         # 窗口坐标
         self.left, self.top, self.right, self.bottom = 0, 0, 0, 0
 
         # 获取窗口左上角和右下角坐标
-        self.left, self.top, self.right, self.bottom = windows.get_window_pos(
-            self.hwnd)
-        logger.info("咸鱼之王屏幕坐标：{} {} {} {}", self.left,
-                    self.top, self.right, self.bottom)
+        if self.hwnd:
+            self.left, self.top, self.right, self.bottom = windows.get_window_pos(
+                self.hwnd)
+            logger.info("咸鱼之王屏幕坐标：{} {} {} {}", self.left,
+                        self.top, self.right, self.bottom)
+        else:
+             logger.warning("未找到窗口：咸鱼之王")
 
         # 设置为前台
         # win32gui.SetForegroundWindow(self.hwnd)
@@ -47,6 +53,10 @@ class xianyu:
 
     def read_ans(self, file_name):
         """读取答案"""
+        if not os.path.exists(file_name):
+            logger.error(f"题库文件不存在: {file_name}")
+            return
+
         with open(file_name, 'r', encoding="utf-8") as f:
 
             content = f.read()
@@ -65,7 +75,7 @@ class xianyu:
                 except Exception as e:
                     logger.debug(e)
 
-            logger.info("读取题库：{}", len(self.ans))
+            logger.info("读取题库：{} ", len(self.ans))
 
     def get_task(self):
         """识别当前任务"""
@@ -179,7 +189,7 @@ class xianyu:
                     time_start = datetime.now()
                     logger.info("关卡：{}，进度：{}，平均耗时：{} 分钟", new_game_level, level_count, time_cost)
                     self.feishu.send_interactive(
-                        "推图进度", "当前关卡：{} 关\n推进数量：{}\n平均耗时：{} 分钟".format(game_level, level_count, time_cost))
+                        "推图进度", "当前关卡：{} 关\n推进数量：{}\\n平均耗时：{} 分钟".format(game_level, level_count, time_cost))
                     game_level = new_game_level
 
             windows.left_click_position(self.hwnd, 299, 783, 0.01)
@@ -229,11 +239,11 @@ class xianyu:
 
 if __name__ == '__main__':
     # 默认不启用GPU，费电
-    xianyu = xianyu(easyocr.Reader(['ch_sim', 'en'], gpu=True))
+    xianyu_game = xianyu(easyocr.Reader(['ch_sim', 'en'], gpu=True))
     # 自动推图
-    # xianyu.task_auto_pass()
+    # xianyu_game.task_auto_pass()
     # 自动推塔
-    xianyu.task_auto_tower()
+    xianyu_game.task_auto_tower()
     # # 自动答题
-    xianyu.task_auto_answer()
-    xianyu.task_auto_fish()
+    xianyu_game.task_auto_answer()
+    xianyu_game.task_auto_fish()

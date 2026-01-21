@@ -3,13 +3,12 @@ import os
 import cv2
 import time
 import difflib
-import windows
+from . import windows
 import win32gui
 import easyocr
 import numpy as np
 from loguru import logger
 from PIL import ImageGrab, Image, ImageDraw, ImageFont
-
 
 
 def replace_chinese(file):
@@ -25,7 +24,7 @@ def stri_similar(s1, s2):
 
 
 class Utils():
-    def __init__(self, ocr_reader):
+    def __init__(self, ocr_reader, window_class="Chrome_WidgetWin_0", window_name="咸鱼之王", data_dir="data"):
         # debug开关（开启后，成功匹配会弹出图片，上面用圈标明了匹配到的坐标点范围）；尝试 OCR 识别
         self.debug = True
         # 咸鱼之王不支持按照句柄截图，前台窗口截图
@@ -38,15 +37,23 @@ class Utils():
         self.scale_percentage = 100
         # 图像匹配阈值
         self.threshold = 0.90
+        # 数据目录
+        self.data_dir = data_dir
+        
         # 全局句柄
-        self.hwnd = windows.find_hwd("Chrome_WidgetWin_0", "咸鱼之王")
+        self.hwnd = windows.find_hwd(window_class, window_name)
+        
         # 窗口坐标
         self.left, self.top, self.right, self.bottom = 0, 0, 0, 0
         # 获取窗口左上角和右下角坐标
-        self.left, self.top, self.right, self.bottom = windows.get_window_pos(self.hwnd)
-        logger.info("咸鱼之王屏幕坐标：{} {} {} {}", self.left, self.top, self.right, self.bottom)
-        # 设置为前台
-        win32gui.SetForegroundWindow(self.hwnd)
+        if self.hwnd:
+            self.left, self.top, self.right, self.bottom = windows.get_window_pos(self.hwnd)
+            logger.info("{} 屏幕坐标：{} {} {} {}", window_name, self.left, self.top, self.right, self.bottom)
+            # 设置为前台
+            # win32gui.SetForegroundWindow(self.hwnd)
+        else:
+            logger.warning("未找到窗口：{}", window_name)
+
         # 公用OCR，初始化太慢
         self.reader = ocr_reader
 
@@ -54,7 +61,11 @@ class Utils():
     def load_res(self):
         # 匹配对象的字典
         self.res = {}
-        file_dir = os.path.join(os.getcwd(), "data")
+        file_dir = os.path.join(os.getcwd(), self.data_dir)
+        if not os.path.exists(file_dir):
+            logger.warning(f"数据目录不存在: {file_dir}")
+            return
+
         temp_list = os.listdir(file_dir)
         for item in temp_list:
             if item.endswith(".bmp"):
@@ -102,8 +113,17 @@ class Utils():
         # 创建一个可以在给定图像上绘图的对象
         draw = ImageDraw.Draw(img)
         # 字体的格式
-        fontStyle = ImageFont.truetype(
-            "data/simsun.ttc", textSize, encoding="utf-8")
+        # 尝试查找字体文件
+        font_path = "data/simsun.ttc"
+        if not os.path.exists(font_path):
+             font_path = os.path.join(self.data_dir, "simsun.ttc")
+        
+        try:
+            fontStyle = ImageFont.truetype(font_path, textSize, encoding="utf-8")
+        except:
+             # Fallback
+             fontStyle = ImageFont.load_default()
+
         # 绘制文本
         draw.text((left, top), text, textColor, font=fontStyle)
         # 转换回OpenCV格式
