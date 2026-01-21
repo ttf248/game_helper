@@ -1,0 +1,26 @@
+main:
+  push:
+    - imports:
+        - https://cnb.cool/ttf248/tokens/-/blob/main/env.yml
+      stages:
+        - name: sync to github
+          image: tencentcom/git-sync
+          settings:
+            target_url: https://github.com/ttf248/game_helper.git
+            auth_type: https
+            username: ${GIT_USERNAME}
+            password: ${GIT_ACCESS_TOKEN}
+        - name: test
+          script: echo "This is a test stage" && echo ${GIT_USERNAME}
+  
+  web_trigger_sync:
+    - imports:
+        - https://cnb.cool/ttf248/tokens/-/blob/main/env.yml
+      stages:
+        - name: sync to github
+          image: tencentcom/git-sync
+          settings:
+            target_url: https://github.com/ttf248/game_helper.git
+            auth_type: https
+            username: ${GIT_USERNAME}
+            password: ${GIT_ACCESS_TOKEN}
